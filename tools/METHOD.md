@@ -45,10 +45,11 @@ These are expat listings. Every listing must be in English or not depend on lang
 The shell can reach these domains: iticket.uz, *.iticket.uz, showgo.uz, *.afisha.uz, ilkhom.com, cinematica.uz, ccat.uz and t.me (public Telegram channels, added 16 Nov 2026). Use curl or Python for them. Instagram and Facebook can't be reached.
 
 - **iTicket** (Navoi Theatre opera and ballet, the Conservatory, Humo Arena, the Palace of Friendship of Peoples, Turkiston, Panorama, sport):
-  - list: `https://api.iticket.uz/en/v5/events?client=web&category_slug={concerts|theaters-tashkent|cultural-events|sport|kids|other-events}&page=N` (15 per page; follow `next_page_url`)
-  - detail: `https://api.iticket.uz/en/v5/events/{category_slug}/{slug}?client=web`. Gives sessions (`session_starts_at` is UTC, add 5 hours for Tashkent), venue coordinates, min/max price, tickets left (`available_tickets_count`) and images.
-  - Public link: `https://iticket.uz/en/events/{category_slug}/{slug}`
-  - Image: `facebook_url` (1200×628). If that is the generic `opengraph.jpg`, use `cover_url`.
+  - The API moved from v5 to v6 on about 20 Nov 2026; v5 now returns 404.
+  - list: `https://api.iticket.uz/en/v6/events?client=web&category_slug={concerts|theaters-tashkent|cultural-events|sport|kids|other-events}&page=N` (events are under `response.events.data`; follow `response.events.next_page_url`)
+  - detail: `https://api.iticket.uz/en/v6/events/{category_slug}/{slug}?client=web`. Gives sessions (`session_starts_at` is UTC, add 5 hours for Tashkent), venue coordinates, min/max price, tickets left (`available_tickets_count`; 0 with `public_state` 5 means sold out) and images.
+  - Public link: `https://iticket.uz/en/events/{category_slug}/{slug}`. Since the redesign the website returns 200 even for fake slugs, so check each iTicket link through the v6 detail API instead (fake slugs return 404 there).
+  - Image: `horizontal_card_url` (800×448). If that is the generic `no-horizontal-card-light.jpg`, use `cover_url` (1400×524). The old `event/facebook/` images now return 403.
 - **ShowGo** (arena pop, touring shows, the circus, kinoxona films, flamenco):
   - Event data sits in the server-rendered HTML of `https://showgo.uz/ru` and the category pages `/ru/category/{koserts|detyam|cinemas|...}`. Parse it, or use WebFetch.
   - Links: `https://showgo.uz/en/session/{id-slug}`
@@ -121,13 +122,14 @@ All listing data lives in `tools/build.py` (the ART, MUSIC, THEATRE, DANCE and S
 - Badges: "In English", "English surtitles", "No dialogue", "Visual show", "Free", "Few seats left" (under about 60 tickets left), "Closes …", "New production".
 - Set `RUN_DATE` to the run date.
 - If a category has nothing on sale in the window, leave its list empty: the page then shows a one-line note ("No events with tickets on sale for these dates yet.") instead of an empty grid.
-- The calendar page is generated from the same five lists; it needs no data of its own. It shows dated events only: single dates and runs of under a week appear on each day. Exhibitions, longer runs (such as the circus) and Cinematica film runs are left off the calendar on purpose and stay on their own pages. The page hides days that have passed, so it stays correct between refreshes.
+- The calendar page is generated from the same five lists; it needs no data of its own. It shows dated events only: single dates and runs of under a week appear on each day. Exhibitions, longer runs (such as the circus) and Cinematica film runs are left off the calendar on purpose and stay on their own pages. When a long run is listed by its on-sale dates only (as the circus was on 23 Nov 2026), add `cal=False` to keep it off the calendar.
+- Don't use photos of well-known people (e.g. a famous artist on a tribute-concert poster, a band, a film's star); leave `img=None` so the card shows a title card. The page hides days that have passed, so it stays correct between refreshes.
 - `python3 tools/build.py live` writes the pages to the repo root, which is what the site shows.
 - `python3 tools/build.py preview` writes them to `/preview/` for review.
 
 ## Checks before publishing
 
-1. Every event URL returns 200. Fake slugs return 404 on iTicket, ShowGo and Afisha, so the check is meaningful.
+1. Every event URL returns 200. Fake slugs return 404 on ShowGo and Afisha, so the check is meaningful there; for iTicket, check the slug through the v6 detail API (see above).
 2. Every image loads, and none is a generic placeholder. iTicket sometimes replaces an event's images, which makes the old URL return 403, so re-pull the image URLs from the detail API each run.
 3. Every listing obeys the audience rule, the 30-day window, the tickets rule and the tone rule.
 4. Every date and weekday is correct, with times in Tashkent time.
