@@ -32,6 +32,14 @@ These are expat listings. Every listing must be in English or not depend on lang
 - Exception: Cinematica's English-language films are listed from their announced start date even before showtimes go on sale (see Cinematica below). `build.py` refuses to build if a price contains TBA, TBC, "soon" or similar.
 - Re-check each run whether held-back events have gone on sale, and add them when they have.
 
+## Listings Louis sends
+
+- When Louis sends event details himself (for example a pasted programme), add them even if no ticket site or Afisha lists them. Free entry counts as a published price.
+- Keep each one listed until its own date has passed. Don't drop it at a later refresh because the usual sources don't carry it; remove it early only if it is cancelled or Louis asks. The build drops past dates by itself.
+- List each event in a programme as its own dated item, so each appears on the calendar on its day.
+- If there is no event page to link to, link the card to the venue on Google Maps with `btn="Map"`.
+- Current: the festival of contemporary Uzbek composers at the State Conservatory, 24 Nov – 18 Dec 2026, nine free concerts (sent 24 Nov 2026; the `fest(...)` entries in `build.py`).
+
 ## Tone
 
 - Describe each listing neutrally. The pages inform; they don't sell.

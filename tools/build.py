@@ -359,7 +359,40 @@ ART = [
 ]
 
 # ---------------------------------------------------------------- MUSIC
+# Festival of contemporary Uzbek composers, State Conservatory, 24 Nov – 18 Dec 2026.
+# Programme sent by Louis on 24 Nov 2026. Free entry, so there is no ticket page; the link goes to the venue map.
+# Keep each concert until its date has passed (the build drops past dates), even though no ticket site lists them.
+FEST_URL = maps("cons")
+FEST_META = ("Part of a festival of music by contemporary Uzbek composers at the State Conservatory, 24 November – 18 December, "
+             "organised by the Creative Association of Orchestral and Choral Ensembles. Free entry; latecomers may not be admitted. "
+             "The programme may change.")
+
+
+def fest(t, day, time, hall, desc):
+    return dict(t=t, v="cons", vlabel=f"State Conservatory ({hall})", dates=[day], time=time,
+                u=FEST_URL, btn="Map", d=desc, meta=FEST_META, p="Free", img=None, ph="Composers festival",
+                badges=[("Free", "free")], f=["classical", "festival"])
+
+
 MUSIC = [
+    fest("Mustafo Bafoev evening — festival opening", "2026-11-24", "19:00", "Grand Hall",
+         "Opening concert of the festival: an evening devoted to the music of composer Mustafo Bafoev."),
+    fest("Choral music by Mustafo Bafoev", "2026-11-25", "15:00", "Small Hall",
+         "Concert of choral works by Mustafo Bafoev."),
+    fest("Choral concert in memory of Naira Sharafieva", "2026-12-02", "15:00", "Organ Hall",
+         "Choral concert dedicated to the memory of Professor Naira Sharafieva."),
+    fest("Dilorom Saidaminova evening", "2026-12-04", "19:00", "Grand Hall",
+         "An evening devoted to the music of composer Dilorom Saidaminova."),
+    fest("Sogdiana Chamber Orchestra of Folk Instruments", "2026-12-09", "17:00", "Organ Hall",
+         "Concert by the Sogdiana chamber orchestra, which plays Uzbek folk instruments."),
+    fest("Evening of symphonic music", "2026-12-10", "16:00", "Grand Hall",
+         "Orchestral concert of symphonic works by Uzbek composers."),
+    fest("Khabibulla Rakhimov evening", "2026-12-12", "19:00", "Grand Hall",
+         "An evening devoted to the music of composer Khabibulla Rakhimov."),
+    fest("Music of Oydin Abdullaeva", "2026-12-16", "18:00", "Grand Hall",
+         "An evening devoted to the music of composer Oydin Abdullaeva."),
+    fest("World premieres — festival closing", "2026-12-18", "19:00", "Grand Hall",
+         "Closing concert of the festival, made up of world premieres."),
     dict(t="From the New World — National Symphony Orchestra", v="turkiston", dates=["2026-11-23"], time="19:00",
          u="https://iticket.uz/en/events/concerts/iz-novogo-sveta",
          d="Conductor Boburjon Kurbonaliev. Rachmaninoff, The Rock; Haydn, Cello Concerto (soloist Sardor Ibragimov); Dvořák, Symphony No. 9.",
@@ -580,7 +613,7 @@ SPORT = [
 PAGES = [
     ("art", "Art", "Exhibition", [("free", "Free entry"), ("closing", "Closing in the next 30 days"), ("long", "Running longer")], ART),
     ("music", "Music", "Music", [("classical", "Classical"), ("opera", "Opera"), ("crossover", "Film & crossover"),
-                                 ("jazz", "Jazz, rock & world")], MUSIC),
+                                 ("jazz", "Jazz, rock & world"), ("festival", "Uzbek composers festival")], MUSIC),
     ("theatre", "Theatre & Film", "Theatre", [("stage", "Stage"), ("film", "Film"), ("family", "Family")], THEATRE),
     ("dance", "Dance", "Ballet", [("ballet", "Ballet"), ("flamenco", "Flamenco"), ("family", "Family")], DANCE),
     ("sport", "Sport", "Sport", [("football", "Football")], SPORT),
