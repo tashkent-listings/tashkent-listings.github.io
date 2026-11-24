@@ -87,8 +87,10 @@ def fmt_day(x):
 
 def when_text(item):
     """Build the date chip text."""
-    if "opens" in item:
-        return f"From {fmt_day(d(item['opens']))}"
+    if "opens" in item:   # film runs: "From …" before they open, "Until …" once they are showing
+        if d(item["opens"]) >= TODAY:
+            return f"From {fmt_day(d(item['opens']))}"
+        return f"Until {fmt_day(run_end(item))}"
     if "until" in item:
         u = d(item["until"])
         y = f" {u.year}" if u.year != 2026 else ""
@@ -230,13 +232,19 @@ def card(it, label):
 NOT_ON_SALE = ("tba", "tbc", "soon", "not published", "ask at", "check with")
 
 
+def run_end(it):
+    """Last day of a film run: runs_to (Cinematica's date_end) if given, else a week from the opening day."""
+    return d(it["runs_to"]) if it.get("runs_to") else d(it["opens"]) + dt.timedelta(days=6)
+
+
 def in_window(it):
-    """Trim an item to the 30-day window. Returns the item (possibly with fewer dates) or None."""
+    """Trim an item to the 30-day window. Returns the item (possibly with fewer dates) or None.
+    General rule: once listed, an item stays on until it has passed (last date, end of run, closing day)."""
     it = dict(it)
     if "until" in it:  # exhibitions: listed while open
         return it if d(it["until"]) >= TODAY and d(it.get("from", RUN_DATE)) <= WINDOW_END else None
-    if "opens" in it:  # film runs: listed from a few days before they open until the opening day passes
-        return it if TODAY <= d(it["opens"]) <= WINDOW_END else None
+    if "opens" in it:  # film runs: listed from before they open until the run ends
+        return it if run_end(it) >= TODAY and d(it["opens"]) <= WINDOW_END else None
     if "range" in it:
         a, b = d(it["range"][0]), d(it["range"][1])
         return it if b >= TODAY and a <= WINDOW_END else None
@@ -506,10 +514,10 @@ CM = "https://cinematica.uz/uploads/movies/"
 CM_META = "English-language screenings in 2D, no subtitles. Showtimes are published a few days before."
 CM_PRICE = "35,000–70,000 UZS (standard halls)"
 THEATRE = [
-    dict(t="Charlie and the Sea Lions", v="circus", dates=["2026-11-28", "2026-11-29"], time="16:00", cal=False,
+    dict(t="Charlie and the Sea Lions", v="circus", range=["2026-10-31", "2026-12-06"],
          u="https://showgo.uz/en/session/1465-tsirk-charli-i-morskie-lvy-tashkent-2026",
-         d="Circus programme at the State Circus: a sea lion act, clown Charlie from Germany, and about 30 aerialists, acrobats, jugglers and equilibrists. About 2 hours. 3+.",
-         meta="The run is advertised until 6 December, but only these two shows are on sale at the moment.",
+         d="Circus programme at the State Circus: a sea lion act, clown Charlie from Germany, and about 30 aerialists, acrobats, jugglers and equilibrists. About 2 hours. Runs until 6 December. 3+.",
+         meta="At the moment only the shows on Saturday 28 and Sunday 29 November at 16:00 are on sale.",
          p="70,000–350,000 UZS", img=SG + "2026/10/cropped_20261028071204_lbjl_photo_2026-10-28_12-10-55.jpg",
          pos="center 30%", ph="Circus", badges=[("Visual show", "eng")], f=["stage", "family"]),
     dict(t="Great Silk Road International Circus Festival", v="circus",
@@ -536,6 +544,12 @@ THEATRE = [
          meta="Shown in the original language, mainly English, with Russian subtitles. About 20 seats per screening.",
          p="90,000 UZS", img=None, ph="kinoxona",
          badges=[("In English", "eng"), ("Few seats left", "hot")], f=["film"]),
+    dict(t="The Hunger Games: Sunrise on the Reaping", v="cinematica", opens="2026-11-19", runs_to="2026-12-03",
+         u="https://cinematica.uz/movies/1082", btn="Details",
+         d="Prequel set 24 years before the original trilogy, in which a young Haymitch Abernathy competes in the 50th Hunger Games. Directed by Francis Lawrence; cast includes Ralph Fiennes, Elle Fanning and Glenn Close. 12+.",
+         meta="In English in 2D, no subtitles. Showtimes so far: 19:30 on 24 and 25 November (Hall 2). Cinematica lists the run until 3 December and publishes showtimes a few days ahead.",
+         p="60,000 UZS", img=None, ph="Cinematica",
+         badges=[("In English", "eng")], f=["film"]),
     dict(t="Underground Girls", v="ilkhom", dates=["2026-12-09"], time="19:00",
          u="https://ilkhom.com/events/podpolnye-devochki-eng-subs/", btn="Details & tickets",
          d="Production by Polish director Jakub Skrzywanek, drawing on Jenny Nordberg's book The Underground Girls of Kabul and on interviews with Afghan women who left the country or stayed after August 2021. It looks at freedom and the denial of women's rights. 1 hr 15 min, 16+.",
@@ -591,10 +605,11 @@ DANCE = [
          d="The Spanish company Flamenco Live tells Shakespeare's story through flamenco dance, with live guitar and singing. About 1 hr 30 min.",
          p="From 150,000 UZS", img=SG + "2026/10/cropped_20261022140800_gmed_FLAMENCO_2026__10801350.jpg",
          pos="center 30%", ph="Flamenco", f=["flamenco"]),
-    dict(t="The Nutcracker (Tchaikovsky)", v="turkiston", dates=["2026-12-17"], time="19:00",
+    dict(t="The Nutcracker (Tchaikovsky)", v="turkiston", dates=["2026-12-16", "2026-12-17"],
+         times={"2026-12-16": "19:00 (sold out)", "2026-12-17": "19:00"},
          u="https://showgo.uz/en/session/1380-skazochnyi-balet-v-dvukh-deistviiakh-shchelkunchik-p-i-chaikovskii-i-libretto-m-petipa",
          d="Tchaikovsky's Christmas ballet in two acts, after Petipa's libretto, in a 1 hr 30 min version. The organisers don't name the company. 3+.",
-         meta="The 16 December performance is sold out.",
+         meta="The 16 December performance is sold out; tickets remain for 17 December.",
          p="From 150,000 UZS", img=AF + "2026/10/4f037d3b5780c90e2dcc4c1f73c3c0f0_m.webp",
          badges=[("Family", "")], f=["ballet", "family"]),
 ]

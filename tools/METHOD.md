@@ -23,11 +23,12 @@ These are expat listings. Every listing must be in English or not depend on lang
 
 - List only events within 30 days of the run date (run date to run date + 30). `build.py` enforces this: set `RUN_DATE` and it drops dates outside the window. Exhibitions are listed while they are open, even if they close after the window.
 - Page titles show the window, e.g. "Music · 31 Oct – 30 Nov 2026". The build writes these automatically.
-- Drop anything that has already happened. Drop exhibitions that have closed.
+- **Stays on until it has passed (general rule, Louis, 24 Nov 2026).** Once an event is listed, keep it until it has passed: its last date, the end of its run, or an exhibition's closing day. Don't drop it earlier because it sold out (mark it "Sold out"; for one sold-out date of several, write the time as `"19:00 (sold out)"` in `times` and say so in the meta), because fewer dates are on sale for now (keep the run's advertised dates and say in the meta which are on sale), or because a source no longer shows it. Remove it early only if it is cancelled or Louis asks.
+- Drop anything that has already happened. Drop exhibitions that have closed. `build.py` does this from `RUN_DATE`, and the calendar hides past days by itself.
 
 ## Tickets rule
 
-- List an event only if tickets are on sale or an entry price is published. Free entry counts.
+- Add a new event only if tickets are on sale or an entry price is published. Free entry counts. (Events already listed stay on until they have passed; see above.)
 - Leave out anything with tickets TBA, TBC, "coming soon" or no published price.
 - Exception: Cinematica's English-language films are listed from their announced start date even before showtimes go on sale (see Cinematica below). `build.py` refuses to build if a price contains TBA, TBC, "soon" or similar.
 - Re-check each run whether held-back events have gone on sale, and add them when they have.
@@ -45,7 +46,7 @@ These are expat listings. Every listing must be in English or not depend on lang
 - Describe each listing neutrally. The pages inform; they don't sell.
 - State what it is, who performs or made it, the programme, length and age rating, and any practical conditions (language, ticket rules, closures).
 - No superlatives or hype ("must-see", "unmissable", "legendary", "don't miss", "world-class"), no exclamation marks, no urging people to book.
-- Badges are factual only: language access, "Free", "Few seats left", "Closes …", "New production", age ratings. No promotional badges such as "Big match".
+- Badges are factual only: language access, "Free", "Few seats left", "Sold out", "Closes …", "New production", age ratings. No promotional badges such as "Big match".
 - No subtitle under the page title and no footer note ("Listings checked on…").
 
 ## Sources and how to read them
@@ -64,11 +65,12 @@ The shell can reach these domains: iticket.uz, *.iticket.uz, showgo.uz, *.afisha
   - Images: `https://showgo.uz/_next/image?url={urlencoded https://api.showgo.uz/storage/images/<path>}&w=640&q=75`. Never use the originals, which can be 5000px or more.
 - **Afisha.uz (RU)**: exhibitions (`/ru/exhibitions`), extra Navoi operas (venue schedule at `/ru/places/teatr-alishera-navoi`), small gigs (`/ru/concerts`) and cinema (`/ru/cinema`). Image is the article's og:image (`…_m.webp`).
 - **Ilkhom Theatre**: the full month is at `https://ilkhom.com/wp-admin/admin-ajax.php?action=wcs_get_events_json&start=YYYY-MM-DD&end=YYYY-MM-DD`. Times are labelled +00:00 but are actually local. Include only shows whose title contains "eng. subs" (English surtitles). Ilkhom concerts, such as IlkhomJazzClub, count as music.
-- **Cinematica English-language films** (Tashkent City Mall): Cinematica shows selected films in English. The titles and start dates are posted monthly on Instagram @englishmovieclubuz. Each title then usually plays nightly at 20:30 for a week, in 2D with no subtitles.
+- **Cinematica English-language films** (Tashkent City Mall): Cinematica shows selected films in English. The titles and start dates are posted monthly on Instagram @englishmovieclubuz. Each title then usually plays nightly (19:30 or 20:30) for a week or more, in 2D with no subtitles.
+  - Cinematica's API lists the English version as a separate film whose title ends in "(ENG)" or "(ENGLISH)" (found 24 Nov 2026), so Instagram isn't needed to find them: check `https://cinematica.uz/api/v1/movies` (now showing) and `https://cinematica.uz/api/v1/movies/soon`. Each film's `date_start` and `date_end` are in `/api/v1/movies/{id}`, and its showtimes and prices in `/api/v1/repertory/movie/{id}/grouped`.
   - List each as an ordinary film at Cinematica. Don't label it "English Movie Club" anywhere (title, badge or placeholder); use the "In English" badge.
-  - Use `opens="YYYY-MM-DD"` in build.py. The card shows "From [day]" and is listed until the opening day passes. Meta: "English-language screenings in 2D, no subtitles. Showtimes are published a few days before."
-  - Link to `https://cinematica.uz/movies/{id}` (the id from `https://cinematica.uz/api/v1/movies/soon`). If Cinematica hasn't listed the film yet, link to the Instagram account.
-  - Posters: `file_poster` (horizontal) from `/api/v1/movies/{id}`. Cinematica's API doesn't flag language.
+  - Use `opens="YYYY-MM-DD"` and `runs_to="YYYY-MM-DD"` (the film's `date_end`) in build.py. The card shows "From [day]" before the opening and "Until [day]" after it, and stays listed until the run ends (a week from opening if `runs_to` is missing). Meta: "English-language screenings in 2D, no subtitles. Showtimes are published a few days before."
+  - Link to `https://cinematica.uz/movies/{id}` (the English version's id). The website returns 200 for any id, so check the id through `/api/v1/movies/{id}` (a fake id returns `"result":404`). If Cinematica hasn't listed the film yet, link to the Instagram account.
+  - Posters: `file_poster` (horizontal) from `/api/v1/movies/{id}`.
   - Price: the standard-hall range from current sessions (`/api/v1/repertory/movie/{id}/grouped`; ignore the VIP hall). On 31 Oct 2026 this was 35,000–70,000 UZS.
   - If Instagram can't be read, keep the existing cards and flag it in the summary.
 - **kinoxona art cinema** (17 Chimkent St): films are shown in the original language with Russian subtitles. Include only English-language films, plus films with no dialogue. The weekly programme is posted on Telegram at t.me/s/kinoxona_tfs ("Программа на неделю", usually Monday); tickets then appear on ShowGo (venue "Кинозал Чимкент, 17"). If ShowGo has nothing yet, check the Telegram post.
@@ -130,7 +132,7 @@ All listing data lives in `tools/build.py` (the ART, MUSIC, THEATRE, DANCE and S
 - Badges: "In English", "English surtitles", "No dialogue", "Visual show", "Free", "Few seats left" (under about 60 tickets left), "Closes …", "New production".
 - Set `RUN_DATE` to the run date.
 - If a category has nothing on sale in the window, leave its list empty: the page then shows a one-line note ("No events with tickets on sale for these dates yet.") instead of an empty grid.
-- The calendar page is generated from the same five lists; it needs no data of its own. It shows dated events only: single dates and runs of under a week appear on each day. Exhibitions, longer runs (such as the circus) and Cinematica film runs are left off the calendar on purpose and stay on their own pages. When a long run is listed by its on-sale dates only (as the circus was on 23 Nov 2026), add `cal=False` to keep it off the calendar.
+- The calendar page is generated from the same five lists; it needs no data of its own. It shows dated events only: single dates and runs of under a week appear on each day. Exhibitions, longer runs (such as the circus) and Cinematica film runs are left off the calendar on purpose and stay on their own pages. If a long run ever has to be listed by separate `dates`, add `cal=False` to keep it off the calendar.
 - Don't use photos of well-known people (e.g. a famous artist on a tribute-concert poster, a band, a film's star); leave `img=None` so the card shows a title card. The page hides days that have passed, so it stays correct between refreshes.
 - `python3 tools/build.py live` writes the pages to the repo root, which is what the site shows.
 - `python3 tools/build.py preview` writes them to `/preview/` for review.
