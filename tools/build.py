@@ -13,7 +13,7 @@ import urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
 os.makedirs(OUT, exist_ok=True)
-RUN_DATE = "2026-12-07"   # set to the date of each refresh
+RUN_DATE = "2026-12-14"   # set to the date of each refresh
 WINDOW_DAYS = 30
 TODAY = dt.date.fromisoformat(RUN_DATE)
 WINDOW_END = TODAY + dt.timedelta(days=WINDOW_DAYS)
@@ -70,6 +70,7 @@ V = {
     "regen": ("Regeneration Art Gallery", "41.3184860,69.2935710"),
     "alpomish": ("Alpomish Ice Palace", "41.3448360,69.2054350"),
     "holidayinn": ("Holiday Inn Tashkent City", "41.3147016,69.2441129"),
+    "keramistan": ("Keramistan gallery", "14/1 Afrosiyob Street, Tashkent"),
     "tbc": ("Tashkent (venue TBC)", None),
 }
 
@@ -95,6 +96,10 @@ def when_text(item):
         if d(item["opens"]) >= TODAY:
             return f"From {fmt_day(d(item['opens']))}"
         return f"Until {fmt_day(run_end(item))}"
+    if item.get("ongoing"):   # exhibition with no announced closing date
+        if d(item.get("from", RUN_DATE)) > TODAY:
+            return f"From {fmt_day(d(item['from']))} · closing date not announced"
+        return "Open now · closing date not announced"
     if "until" in item:
         u = d(item["until"])
         y = f" {u.year}" if u.year != 2026 else ""
@@ -125,6 +130,8 @@ def when_text(item):
 def sort_key(item):
     if "sort_override" in item:
         return item["sort_override"]
+    if item.get("ongoing"):
+        return "9999-12-31"   # after exhibitions with a known closing date
     if "until" in item:
         return item["until"]
     if "opens" in item:
@@ -245,6 +252,8 @@ def in_window(it):
     """Trim an item to the 30-day window. Returns the item (possibly with fewer dates) or None.
     General rule: once listed, an item stays on until it has passed (last date, end of run, closing day)."""
     it = dict(it)
+    if it.get("ongoing"):  # exhibition with no announced closing date: listed until a closing date is published and passes
+        return it if d(it.get("from", RUN_DATE)) <= WINDOW_END else None
     if "until" in it:  # exhibitions: listed while open
         return it if d(it["until"]) >= TODAY and d(it.get("from", RUN_DATE)) <= WINDOW_END else None
     if "opens" in it:  # film runs: listed from before they open until the run ends
@@ -310,25 +319,17 @@ def build(key, name, label, tabs, items):
 
 # ---------------------------------------------------------------- ART (exhibitions: listed while open)
 ART = [
-    dict(t="ESKAPISMUSTAN — Nika Misyura (opening)", v="goethe", dates=["2026-12-07"], time="19:00",
-         u="https://www.afisha.uz/ru/exhibitions/2026/12/02/eskapism", btn="Details (RU)",
-         d="Opening of an exhibition of photographs, sculpture and painting by Nika Misyura, set between abstraction and reality, in the institute's basement exhibition space. The evening includes a talk with the artist and music, in Russian, English and German.",
-         meta="After the opening the exhibition is open 10:00–18:00; no closing date has been announced yet.",
-         p="Free", img=AF + "2026/12/a102bc08d92220349d7a83c4d0962bfd_m.webp",
+    dict(t="Bukhari — Islamic art exhibition", v="tcm", ongoing=True, **{"from": "2026-12-09"},
+         u="https://iticket.uz/en/events/cultural-events/bukhari-islamic-art-exhibition",
+         d="Immersive exhibition devoted to the 9th-century hadith scholar Imam al-Bukhari, who was born in Transoxiana. Each work responds to a hadith from his collections Sahih al-Bukhari and al-Adab al-Mufrad; seven rooms take the theme of purity of mind, body, heart, spirit and life. Miniature painting, calligraphy, photography, music and graphic design by artists from Uzbekistan, the UK, Qatar, China and other countries. 6+.",
+         meta="Daily 10:00–22:00. No closing date has been announced. Tickets are sold by the day on iTicket.",
+         p="40,000–60,000 UZS", img=IT + "bqkmycTlpOjjLXNYStprMHIGYQibNvKi.png", f=["long"]),
+    dict(t="Keramistan — contemporary ceramics gallery (opening)", v="keramistan", dates=["2026-12-17"], time="11:00",
+         u="https://www.afisha.uz/ru/exhibitions/2026/12/09/keram-1712", btn="Details (RU)",
+         d="Opening of Keramistan, a new gallery of contemporary ceramics near Oybek metro station. On show: work by contemporary ceramicists, including sculpture and art objects, alongside handmade tableware, jewellery and pieces for the home.",
+         meta="Open 11:00–20:00.",
+         p="Free", img=AF + "2026/12/64b43224d529358b2ed1dde33e5646d5_m.webp",
          badges=[("Free", "free")], f=["free"]),
-    dict(t="San'at Up", v="goethe", until="2026-12-12",
-         u="https://www.afisha.uz/ru/exhibitions/2026/10/01/sanatup-gi", btn="Details (RU)",
-         d="Works by young artists from Uzbekistan and Tajikistan selected through the San'at Up competition, displayed in the institute's stairwell.",
-         meta="10:00–19:00.",
-         p="Free", img=AF + "2026/09/1057ff60173b79351bfeccab600fafd4_m.webp",
-         badges=[("Free", "free")], f=["closing", "free"]),
-    dict(t="How Rivers Become Clouds — Rushana Alimova", v="ilkhom", vlabel="Ilkhom Theatre (exhibition space)",
-         until="2026-12-13", **{"from": "2026-11-18"},
-         u="https://www.afisha.uz/ru/exhibitions/2026/11/16/rivers-become-clouds", btn="Details (RU)",
-         d="Paintings and installations by Rushana Alimova, some shown for the first time. The exhibition compares how people change through memory and life events with the water cycle.",
-         meta="Tue–Sun 11:00–18:00 (closed Mondays).",
-         p="Free", img=AF + "2026/11/9beaec4229fbbc3dff28f66cc95f91d5_m.webp",
-         badges=[("Free", "free")], f=["closing", "free"]),
     dict(t="Interflows", v="artepa", until="2026-12-15",
          u="https://www.afisha.uz/ru/exhibitions/2026/09/28/interflows", btn="Details (RU)",
          d="Exhibition on water in Central Asia and its ecological, political and social dimensions, by the DAVRA research group and Art Station. Includes work by young artists from the region and Saodat Ismailova's film Stains of Oxus. The display changes during the run.",
@@ -340,12 +341,6 @@ ART = [
          meta="Mon–Thu 10:00–23:00, Fri–Sun 10:00–00:00. 40,000 UZS Mon–Wed, 60,000 UZS Fri–Sun; free on Thursdays (no booking, first come first served). Children under 10 free. Afisha lists the exhibition until 24 January; iTicket has no dates on sale at the moment.",
          p="40,000–60,000 UZS (free on Thursdays)", img=AF + "2026/10/ed0d62684b290e628fcc2fedf3b39631_m.webp",
          badges=[("Multimedia", "")], f=["long"]),
-    dict(t="NeUyat festival exhibition", v="ichkari", until="2026-12-12", **{"from": "2026-11-22"},
-         u="https://www.afisha.uz/ru/exhibitions/2026/11/17/neuyat2026", btn="Details (RU)",
-         d="Touring exhibition of the fifth NeUyat festival on hidden forms of violence, organised by the media project NeMolchi.uz. Twelve women artists from Uzbekistan and Karakalpakstan show painting, textiles, video and installations about women's experience, silence, shame, personal boundaries and whether home is always a safe place. After Nukus, Navoi and Samarkand, Tashkent is its fourth stop.",
-         meta="Daily 11:00–20:00. It replaces the Yalt-Yult exhibition, which has closed.",
-         p="Free", img=AF + "2026/11/a777b56d18986e7e477da4aadbe4ddf1_m.webp",
-         badges=[("Free", "free")], f=["closing", "free"]),
     dict(t="Anvar Rakhmatullaev — 90th anniversary exhibition", v="nbu", until="2026-12-20", **{"from": "2026-11-25"},
          u="https://www.afisha.uz/ru/exhibitions/2026/11/24/rahmatul90", btn="Details (RU)",
          d="Exhibition marking 90 years since the birth of the sculptor Anvar Rakhmatullaev, People's Artist of Uzbekistan, who made many of the monuments and memorial complexes in Tashkent and the regions. It covers his monumental work and his smaller studio sculpture.",
@@ -355,7 +350,7 @@ ART = [
     dict(t="Hikmah", v="cca", until="2027-01-31",
          u="https://ccat.uz/en/programme/hikmah-exhibition", btn="Details",
          d="Opening exhibition of the Centre for Contemporary Arts Tashkent: new commissions and recent works by Uzbek and international artists on wisdom, spirit and the transformation of matter. The centre occupies a restored 1912 diesel power station.",
-         meta="Tue–Thu and Sun 10:00–20:00, Fri–Sat 10:00–22:00; closed Mondays and on 8 December. Free, but visitors must register in advance on the CCA website.",
+         meta="Tue–Thu and Sun 10:00–20:00, Fri–Sat 10:00–22:00; closed Mondays. Free, but visitors must register in advance on the CCA website.",
          p="Free", img=AF + "2026/08/8d19dc8eb2f5bc2b8c6e6ec1aa41ccb7_m.webp",
          badges=[("Free", "free")], f=["long", "free"]),
     dict(t="Between Sleep and Waking — Bakhrom Sabirov", v="andakulova", vlabel="Andakulova Gallery, Tashkent City Mall",
@@ -401,12 +396,6 @@ def fest(t, day, time, hall, desc):
 
 
 MUSIC = [
-    fest("Sogdiana Chamber Orchestra of Folk Instruments", "2026-12-09", "17:00", "Organ Hall",
-         "Concert by the Sogdiana chamber orchestra, which plays Uzbek folk instruments."),
-    fest("Evening of symphonic music", "2026-12-10", "16:00", "Grand Hall",
-         "Orchestral concert of symphonic works by Uzbek composers."),
-    fest("Khabibulla Rakhimov evening", "2026-12-12", "19:00", "Grand Hall",
-         "An evening devoted to the music of composer Khabibulla Rakhimov."),
     fest("Music of Oydin Abdullaeva", "2026-12-16", "18:00", "Grand Hall",
          "An evening devoted to the music of composer Oydin Abdullaeva."),
     fest("World premieres — festival closing", "2026-12-18", "19:00", "Grand Hall",
@@ -428,14 +417,15 @@ MUSIC = [
     dict(t="Awaiting the New Year — Soloists of Uzbekistan", v="cons", dates=["2026-12-16"], time="19:00",
          u="https://iticket.uz/en/events/concerts/ozhidanie-novogo-goda-kamernyj-orkestr-solisty-uzbekistana",
          d="Seasonal concert by the Soloists of Uzbekistan chamber orchestra under Anvar Raimdzhanov: a fantasy on Tchaikovsky's Nutcracker, Bach's Badinerie, Winter from Piazzolla's Four Seasons, Jenkins's Palladio, Britell's Succession theme, Leroy Anderson's The Typewriter and Plink, Plank, Plunk, Lara's Granada and pieces by Arno Babajanian. 12+.",
-         p="66,000–220,000 UZS", img=IT + "3DqXsa5pwRMORoDIxv106MTIszY9sOuR.png", f=["classical"]),
+         p="66,000–220,000 UZS", img=IT + "3DqXsa5pwRMORoDIxv106MTIszY9sOuR.png",
+         badges=[("Few seats left", "hot")], f=["classical"]),
     dict(t="The Nutcracker — Young Talents Chamber Orchestra", v="cons", vlabel="State Conservatory (Grand Hall)",
          dates=["2026-12-24"], time="19:00",
          u="https://iticket.uz/en/events/concerts/shelkunchik-kamernyj-orkestr-yunye-darovaniya",
          d="Christmas Eve concert by the Young Talents chamber orchestra under its artistic director and chief conductor Kirill Chakhlov: the suite from Tchaikovsky's Nutcracker and other seasonal classical pieces. 6+.",
          p="88,000–253,000 UZS", img=IT + "bg0jsd3VgG99O6dYgkr6dvAvuggUjX2N.png", f=["classical"]),
     dict(t="Voice of Modernism — flute music", v="cons", dates=["2026-12-23"], time="19:00",
-         u="https://iticket.uz/en/events/concerts/the-voice-of-modernism",
+         u="https://iticket.uz/en/events/cultural-events/the-voice-of-modernism",
          d="Concert of 20th- and 21st-century flute music: Karg-Elert's Symphonic Canzona, Yuko Uebayashi's Sonata for flute and piano, Casella's Barcarola e scherzo and Lowell Liebermann's Flute Concerto No. 1 with orchestra. 14+.",
          p="66,000 UZS", img=IT + "ZyREqlxTJCYQBoAKbO5TW1wTVUMjJ2uN.png", f=["classical"]),
     dict(t="Candle Fire: Neo × Classic — Bravo Orchestra", v="navoi", dates=["2026-12-14"], time="19:30",
@@ -460,18 +450,6 @@ MUSIC = [
          u="https://iticket.uz/en/events/concerts/christmas-songs-2026",
          d="The Turkiston Chamber Orchestra and the State Choir Capella perform Christmas music, including Carol of the Bells, God Rest Ye Merry Gentlemen, Silent Night, Jingle Bell Rock, Rockin' Around the Christmas Tree, All I Want for Christmas Is You and Let It Snow, along with Christmas waltzes. All ages.",
          p="66,000–275,000 UZS", img=IT + "TEIGZtHA5qXoDHy4gEsvkqCy3a0r8gZk.png", f=["crossover"]),
-    dict(t="Tribute to Andrea Bocelli — National Symphony Orchestra", v="turkiston", dates=["2026-12-11"], time="19:00",
-         u="https://iticket.uz/en/events/concerts/posvyashenie-andrea-bocelli",
-         d="The National Symphony Orchestra, conductor Boburjon Kurbonaliev, plays instrumental arrangements of songs and arias associated with the Italian tenor Andrea Bocelli. All ages.",
-         p="66,000–220,000 UZS", img=IT + "iW1d5uWs5vFuwWe7jKmeyCkAFYxmX5fM.png", f=["crossover"]),
-    dict(t="New Year Concert — Tynda Music", v="panorama", dates=["2026-12-12"], time="19:00",
-         u="https://iticket.uz/en/events/concerts/novogodnij-koncert2026",
-         d="Tynda Music's chamber orchestra plays Christmas and New Year favourites, including Jingle Bells, Let It Snow and White Christmas. 5+.",
-         p="150,000–800,000 UZS", img=None, f=["crossover"]),
-    dict(t="Anime soundtracks — Turkiston Chamber Orchestra", v="turkiston", dates=["2026-12-13"], time="19:00",
-         u="https://iticket.uz/en/events/concerts/anime-saundtrek-koncert",
-         d="The Turkiston Chamber Orchestra plays music from anime series and films, including Attack on Titan, Jujutsu Kaisen, Demon Slayer, Naruto, Death Note, Chainsaw Man, One Piece and the films of Hayao Miyazaki. All ages.",
-         p="66,000–275,000 UZS", img=IT + "YI4xTfWjWGyIj6yhcoQTSUl3C0GkQcNz.png", f=["crossover"]),
     dict(t="Harry Potter film music — Tynda Music", v="panorama", dates=["2026-12-18"], time="19:00",
          u="https://iticket.uz/en/events/concerts/wizards-of-tynda-music",
          d="Tynda Music's symphony orchestra plays music from the Harry Potter films. About 90 minutes. No entry under 5; children from 5 need their own ticket.",
@@ -480,48 +458,45 @@ MUSIC = [
          u="https://iticket.uz/en/events/concerts/bel-suono-three-pianos-show",
          d="Moscow piano trio BeL Suono plays its own compositions and arrangements of classical pieces and pop hits on three grand pianos, as a staged show. 6+.",
          p="200,000–1,200,000 UZS", img=None, f=["crossover"]),
-    dict(t="Eugene Onegin (Tchaikovsky)", v="navoi", dates=["2026-12-10"], time="19:00",
-         u="https://iticket.uz/en/events/theaters-tashkent/pcaikovskii-evgenii-onegin-opera-9545",
-         d="Tchaikovsky's opera after Pushkin's novel in verse, about Tatyana's love for Onegin and his rejection of her. 12+.",
-         p="55,000–165,000 UZS", img=IT + "3Kt1njIjnIhXWb0BWc7cPcI1PGKhVl47.png", f=["opera"]),
-    dict(t="Tosca (Puccini)", v="navoi", dates=["2026-12-13"], time="19:00",
-         u="https://iticket.uz/en/events/theaters-tashkent/dzpuccini-toska-opera-9463",
-         d="Puccini's opera set in Rome in 1800: the singer Floria Tosca, her lover the painter Cavaradossi, and the police chief Scarpia, who wants her for himself. 6+.",
-         p="55,000–165,000 UZS", img=IT + "stA0GhvCMKG3lrU3HfS4iTFammiL1bYD.png", f=["opera"]),
     dict(t="The Queen of Spades (Tchaikovsky)", v="navoi", dates=["2026-12-18", "2026-12-20"], time="19:00",
          u="https://iticket.uz/en/events/theaters-tashkent/premera-pchajkovskij-pikovaya-dama-opera",
          d="Premiere of the Navoi Theatre's new production of Tchaikovsky's opera after Pushkin, about the officer Hermann, who becomes obsessed with learning an old countess's secret of three winning cards. Director Konstantin Kamynin stages it as a mystical psychological thriller. 16+.",
          p="110,000–330,000 UZS", img=IT + "iQ95fpgfSZjt1oF5qcTmBwccrkoktZKr.png",
          badges=[("New production", "new")], f=["opera"]),
-    dict(t="Toki Telpak-Furushon — Meros ensemble", v="ilkhom", dates=["2026-12-08"], time="19:00",
-         u="https://ilkhom.com/events/muzykalno-tvorcheskij-vecher-fleshbeki/", btn="Details & tickets",
-         d="Meros combines Central Asian traditional music with jazz improvisation, classical writing and electronics, and builds each programme around a historic building in Uzbekistan; this one takes the Toki Telpak-Furushon trading dome in Bukhara. With Yasmina Omar-Mun (vocals), Mamurjon Pulatov (vocals, sato, dutar), Sherzod Nazarov (doira, percussion), Sanjar Nafikov (keyboards) and Sukhrob Nazimov (winds, electronics). 1 hr 30 min, 14+.",
-         p="170,000–210,000 UZS", img=None, ph="Ilkhom", f=["jazz"]),
     dict(t="Frank Sinatra tribute — Philharmonic Jazz Orchestra", v="turkiston", dates=["2026-12-18"], time="19:00",
          u="https://iticket.uz/en/events/concerts/koncert-frank-sinatra",
          d="The State Philharmonic's jazz orchestra plays a programme of songs associated with Frank Sinatra, from the swing era onwards. All ages.",
-         p="66,000–275,000 UZS", img=None, f=["jazz"]),
+         meta="Sung in English.",
+         p="66,000–275,000 UZS", img=None, badges=[("In English", "eng")], f=["jazz"]),
     dict(t="Sina Bathaie — White Lotus World Tour", v="yunusobod", dates=["2026-12-20"], time="19:00",
          u="https://showgo.uz/en/session/1399-sina-bathaie-white-lotus-world-tour-2026-tashkent",
          d="Iranian-Canadian musician and producer who combines Persian instruments such as the oud with electronic music. About 1 hr 30 min; doors open at 18:00. 12+.",
          p="From 150,000 UZS", img=None, f=["jazz"]),
     dict(t="December Rhapsody — organ and voice", v="cons", vlabel="State Conservatory (Organ Hall)",
          dates=["2026-12-18"], time="19:00",
-         u="https://iticket.uz/en/events/cultural-events/dekabrskaya-rapsodiya",
+         u="https://iticket.uz/en/events/cultural-events/december-rhapsody",
          d="Organ and vocal concert with organist Bobir Mirsaidov and soprano Birdona Mirsaidova, a soloist of the Navoi Theatre. The programme includes Bach's Toccata and Fugue in D minor, Handel's aria Lascia ch'io pianga, the Ave Maria attributed to Caccini, and works by Vivaldi, Villa-Lobos, Franck and Georgy Mushel. 12+.",
          p="110,000–165,000 UZS", img=IT + "kxw499x7uT8rgaBvHP1eRueCHbaiEpv3.png", f=["classical"]),
-    dict(t="Evening of Great Classics — student symphony orchestra", v="cons", dates=["2026-12-19"], time="19:00",
-         u="https://www.afisha.uz/ru/concerts/2026/12/03/symphony-concert", btn="Details (RU)",
-         d="The Conservatory's student symphony orchestra plays Tchaikovsky's Violin Concerto and Beethoven's Symphony No. 4.",
-         p="60,000 UZS", img=AF + "2026/12/8afe9e4b9cffa9fe163d3218e047e4bb_m.webp", f=["classical"]),
-    dict(t="An Evening of Music and Feeling — piano concert", v="cons", dates=["2026-12-22"], time="18:30",
-         u="https://www.afisha.uz/ru/concerts/2026/12/03/piano-music", btn="Details (RU)",
-         d="Piano concert by Professor Elmira Mirkasymova's class: works by Shostakovich, Grieg, Chopin, Brahms, Debussy, Rachmaninoff and Scriabin, Glinka's The Lark and the suite from Tchaikovsky's Nutcracker.",
-         p="60,000 UZS", img=AF + "2026/12/6a2e13fd8d320ad875d219a8872985b0_m.webp", f=["classical"]),
+    dict(t="Evening of Great Classics — student symphony orchestra", v="cons", vlabel="State Conservatory (Grand Hall)",
+         dates=["2026-12-19"], time="19:00",
+         u="https://iticket.uz/en/events/cultural-events/concert-of-the-student-symphony-orchestra",
+         d="The Conservatory's student symphony orchestra, conductor Ulugbek Makhmudov, plays Tchaikovsky's Violin Concerto, with soloist Alisa Kim, a student at the Moscow Conservatory, and Beethoven's Symphony No. 4. 12+.",
+         p="66,000 UZS", img=IT + "aEhPWrzuHbve1Eodo1CMdfai9H2j4tVA.png", f=["classical"]),
+    dict(t="Masterpieces of Violin Music — Sergei Kravchenko", v="cons", vlabel="State Conservatory (Organ Hall)",
+         dates=["2026-12-19"], time="17:00",
+         u="https://www.afisha.uz/ru/concerts/2026/12/09/kravchenko", btn="Details (RU)",
+         d="Violinist Sergei Kravchenko, professor at the Moscow Conservatory, plays with the Soloists of Uzbekistan chamber orchestra under Anvar Raimdzhanov. Programme: Tchaikovsky's Serenade for Strings and his Mélodie, Bach's Violin Concerto No. 2 and Sarasate's Zigeunerweisen.",
+         p="Free", img=AF + "2026/12/8813bafcaf498838a44df64b502b25e8_m.webp",
+         badges=[("Free", "free")], f=["classical"]),
+    dict(t="An Evening of Music and Feeling — piano concert", v="cons", vlabel="State Conservatory (Organ Hall)",
+         dates=["2026-12-22"], time="18:30",
+         u="https://iticket.uz/en/events/cultural-events/concert-of-professor-elmira-mirkasymovas-class",
+         d="Piano concert by students of Professor Elmira Mirkasymova's class, prize-winners at national and international competitions, marking the Conservatory's 90th anniversary: works by Shostakovich, Grieg, Chopin, Brahms, Debussy, Rachmaninoff and Scriabin, Glinka's The Lark in Balakirev's arrangement and Pletnev's transcription of the suite from Tchaikovsky's Nutcracker. 12+.",
+         p="66,000 UZS", img=IT + "HPTuhJRsP4SBzsbyFueuFUoc42EZ1qZa.png", f=["classical"]),
     dict(t="A Magical Night — piano, violin, cello and organ", v="cons", dates=["2026-12-25"], time="19:00",
-         u="https://www.afisha.uz/ru/concerts/2026/12/01/a-magical-night", btn="Details (RU)",
+         u="https://iticket.uz/en/events/cultural-events/magical-night",
          d="Evening of classical pieces, romantic melodies and music from the Harry Potter films, played by Nikita Stetsenko (piano), Yaroslav Nikitin (violin), Alexander Denisenko (cello) and Bobir Mirsaidov (organ).",
-         p="60,000 UZS", img=AF + "2026/12/fd4154901f57d89e43f792f4713a915b_m.webp", f=["crossover"]),
+         p="66,000 UZS", img=IT + "GA4KQyp9OO4sBb4znO2Vy9AemHWj8Ehm.png", f=["crossover"]),
     dict(t="Holiday concert — symphony orchestra at Theatre+", v="tplus", dates=["2026-12-27"], time="18:00",
          u="https://www.afisha.uz/ru/concerts/2026/12/02/holiday-concert", btn="Details (RU)",
          d="Chamber-sized holiday concert of popular classics and winter music: excerpts from Tchaikovsky's Nutcracker, the Radetzky March and the Tritsch-Tratsch Polka, Leroy Anderson's The Typewriter and Fiddle-Faddle, Arturo Márquez's Danzón, Bernstein's Mambo and a waltz by Shostakovich.",
@@ -533,42 +508,30 @@ CM = "https://cinematica.uz/uploads/movies/"
 CM_META = "English-language screenings in 2D, no subtitles. Showtimes are published a few days before."
 CM_PRICE = "35,000–70,000 UZS (standard halls)"
 THEATRE = [
-    dict(t="Focker In-Law", v="cinematica", opens="2026-12-03", runs_to="2026-12-09",
-         u="https://cinematica.uz/movies/1109", btn="Details",
-         d="Comedy directed by John Hamburg, the fourth film in the Meet the Parents series: Henry, son of Greg and Pam Focker, decides to marry a strong-willed woman who seems to be his complete opposite. Cast includes Robert De Niro, Ben Stiller and Ariana Grande. 1 hr 55 min, 14+.",
-         meta="In English in 2D, no subtitles. Showtimes: 19:05 and 21:30 daily until 9 December (Hall 1).",
-         p="60,000–70,000 UZS", img=None, ph="Cinematica",
-         badges=[("In English", "eng")], f=["film"]),
+    dict(t="Hexed", v="cinematica", opens="2026-12-10", runs_to="2026-12-24",
+         u="https://cinematica.uz/movies/1110", btn="Details",
+         d="Animated film directed by Jason Hand, Fawn Veerasunthorn and Josie Trinidad: an awkward teenager and her highly organised mother discover that the girl's odd quirks may be magical powers, which leads them into a hidden world of magic. Voices include Hailee Steinfeld, Rashida Jones and Jodie Foster. 6+.",
+         meta="In English in 2D, no subtitles. Showtimes: 16:20 on 14–16 December (Hall 2); later showtimes are published a few days before.",
+         p="45,000 UZS", img=CM + "506f3d04-c079-4b7a-902d-09ff30546d52.png", ph="Cinematica",
+         badges=[("In English", "eng"), ("Family", "")], f=["film", "family"]),
     dict(t="Tashkent Speaks — audio walk", v="anhor", range=["2026-12-08", "2026-12-31"],
          u="https://iticket.uz/en/events/cultural-events/walk-around-tashkent-tashkent-speaks",
          d="Audio performance on foot. Wearing headphones, the group walks 3.5 km from the Ankhor canal past the specialists' houses, along Navoi Street, across Mustaqillik Square and past the Romanov Palace, the History Museum and the Navoi Theatre to the Lotte Hotel, listening to a soundtrack built from the stories and voices of Tashkent residents. 1 hr 40 min, 7+.",
-         meta="Daily at 10:00 and 17:00, except 9 and 11 December. Audio in Russian or English; for English, tell the organisers by phone when booking. Tickets can't be moved to another date.",
+         meta="Daily at 17:00, and also at 10:00 from 19 December. Audio in Russian or English; for English, tell the organisers by phone when booking. Tickets can't be moved to another date.",
          p="180,000 UZS", img=IT + "XxizwrWEjnHxlewjdrRrZj4Ulkuv4cXp.png", ph="Audio walk",
          badges=[("English on request", "eng")], f=["stage"]),
-    dict(t="Underground Girls", v="ilkhom", dates=["2026-12-09"], time="19:00",
-         u="https://ilkhom.com/events/podpolnye-devochki-eng-subs/", btn="Details & tickets",
-         d="Production by Polish director Jakub Skrzywanek, drawing on Jenny Nordberg's book The Underground Girls of Kabul and on interviews with Afghan women who left the country or stayed after August 2021. It looks at freedom and the denial of women's rights. 1 hr 15 min, 16+.",
-         meta="Performed in Russian with English surtitles.",
-         p="280,000–330,000 UZS", img=AF + "2026/11/5f70c8ec1353aa8068e47ade77dc628f_m.webp", ph="Ilkhom",
-         badges=[("English surtitles", "eng")], f=["stage"]),
-    dict(t="Seven Moons", v="ilkhom", dates=["2026-12-13"], time="19:00",
-         u="https://ilkhom.com/events/sem-lun-eng-subs/", btn="Details & tickets",
-         d="Sufi parable after Alisher Navoi about a shah who loses everything through pride. Directed by Vladimir Pankov with the Moscow studio SounDrama, combining Eastern music and dance with Western rhythms. 1 hr 45 min, 16+.",
-         meta="Performed in Russian with English surtitles.",
-         p="280,000–330,000 UZS", img=AF + "2026/11/02b0b9a0fbbc9023cd50372e66b39b01_m.webp", ph="Ilkhom",
-         badges=[("English surtitles", "eng"), ("Live music", "")], f=["stage"]),
-    dict(t="Houston, We Have a Problem — comedy in English", v="sahna", dates=["2026-12-11"], time="19:00",
-         u="https://www.afisha.uz/ru/standup/2026/11/25/houston-dek", btn="Details (RU)",
-         d="Interactive comedy show: audience members bring their real-life problems and the comedians take them apart, partly improvised. Hosted by Abdurakhim Mansurov and Khayotullo Ismailov, with guest Barno Mukimova.",
-         meta="Performed in English.",
-         p="70,000 UZS", img=AF + "2026/11/a7dd37d506d02affb47e9e28d8e9f2c5_m.webp", ph="Stand-up",
-         badges=[("In English", "eng")], f=["stage"]),
     dict(t="BAD TALKS — improv comedy in English", v="sahna", dates=["2026-12-17"], time="19:00",
          u="https://www.afisha.uz/ru/standup/2026/11/25/badtalks", btn="Details (RU)",
          d="Comedy show in which audience members perform: each volunteer draws a random topic and answers on stage in English, while mock IELTS examiners interrupt, tease and give a score. No preparation; hosted by Abdurakhim Mansurov and Khayotullo Ismailov.",
          meta="Performed in English (a little Uzbek is allowed).",
          p="30,000 UZS", img=AF + "2026/11/7df5594a4c5f65c33a16a839135287b9_m.webp", ph="Stand-up",
          badges=[("In English", "eng")], f=["stage"]),
+    dict(t="When the Desert Grows Old, It Will Remember Bukhara", v="ilkhom", dates=["2027-01-07"], time="19:00",
+         u="https://ilkhom.com/events/kogda-pustynya-sostaritsya-ona-budet-vspominat-buharu/", btn="Details & tickets",
+         d="Production by director Alexander Plotnikov, who learned that his great-grandmother came from Bukhara and that his great-grandfather, a Red Army officer, took part in the siege of the city. The play follows how his family's story crosses the official history of the 20th century. 1 hr 30 min.",
+         meta="Performed in Russian with English surtitles on this date only (the 27 December and 8 January performances have no surtitles).",
+         p="From 240,000 UZS", img=AF + "2026/11/bf27c5c90029878b6437998f1ad3f1db_m.webp", ph="Ilkhom",
+         badges=[("English surtitles", "eng")], f=["stage"]),
     dict(t="Out of Order (Ray Cooney)", v="holidayinn", dates=["2026-12-26"], time="18:00",
          u="https://iticket.uz/en/events/theaters-tashkent/playout-of-order",
          d="Ray Cooney's Olivier Award-winning farce: a British politician's secret rendezvous in a London hotel goes wrong after an unexpected discovery in the room, and every attempt at a cover-up makes things worse. Staged by an independent Tashkent company that performs comedy in English; this production opened in August 2026. About 1 hr 30 min, 16+.",
@@ -579,16 +542,7 @@ THEATRE = [
 
 # ---------------------------------------------------------------- DANCE
 DANCE = [
-    dict(t="In Our Hearts — ballet evening in memory of Guli Khamraeva", v="navoi", dates=["2026-12-12"], time="19:00",
-         u="https://iticket.uz/en/events/theaters-tashkent/vecer-posviashhennyi-pamiati-narodnoi-artistki-uzbekistana-guli-xamraevoi-v-nasix-serdcax-10074",
-         d="Memorial evening for Guli Khamraeva, People's Artist of Uzbekistan, ballerina and dramatic actress. The programme is made up of scenes and excerpts from The Fountain of Bakhchisarai, Don Quixote, The Poem of Two Hearts, The Amulet of Love, Carmen Suite and other choreographic tributes. 12+.",
-         p="70,000–200,000 UZS", img=IT + "HFeQ6Mb4jiCy2kdIOK3WzawfKHf8gEqc.png", f=["ballet"]),
-    dict(t="The Legend of Romeo and Juliet — flamenco show", v="rusdrama", dates=["2026-12-08"], time="19:00",
-         u="https://showgo.uz/en/session/1378-romeo-juliet-romeo-i-dzhuletta-legendarnaia-istoriia-liubvi-rasskazannaia-na-iazyke-tantsa-flamenko-shou",
-         d="The Spanish company Flamenco Live tells Shakespeare's story through flamenco dance, with live guitar and singing. About 1 hr 30 min.",
-         p="From 150,000 UZS", img=SG + "2026/10/cropped_20261022140800_gmed_FLAMENCO_2026__10801350.jpg",
-         pos="center 30%", ph="Flamenco", f=["flamenco"]),
-    dict(t="Snow White and the Seven Dwarfs — children's ballet", v="navoi", dates=["2026-12-13"], time="12:00",
+    dict(t="Snow White and the Seven Dwarfs — children's ballet", v="navoi", dates=["2027-01-08"], time="12:00",
          u="https://iticket.uz/en/events/theaters-tashkent/kxacaturian-belosnezka-i-sem-gnomov-detskii-balet-10069",
          d="Daytime children's ballet to music by K. Khachaturian, based on the Brothers Grimm fairy tale. 3+.",
          p="55,000–110,000 UZS", img=IT + "f5A2F5uSKrjZAlvCA5uY4SsxWj8krfNg.png",
@@ -601,15 +555,42 @@ DANCE = [
          badges=[("Family", "")], f=["ballet", "family"]),
     dict(t="Peter Pan — children's ballet", v="navoi",
          dates=["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-29", "2026-12-30"], time="12:00",
+         times={"2026-12-30": "12:00 (sold out)"},
          u="https://iticket.uz/en/events/theaters-tashkent/premiere-s-mukhammedov-peter-pan-childrens-ballet",
          d="Premiere of a new children's ballet by S. Mukhammedov, after J. M. Barrie's story of Peter Pan and the journey to Neverland. Six daytime performances. 3+.",
+         meta="The 30 December performance is sold out. The 5–7 January performances are sold on a separate iTicket page and listed on their own card.",
          p="77,000–220,000 UZS", img=IT + "PHXheJc92nV1eDUx7dpROPE0LcsOVcLd.png",
+         badges=[("New production", "new"), ("Family", "")], f=["ballet", "family"]),
+    dict(t="Peter Pan — children's ballet (January)", v="navoi",
+         dates=["2027-01-05", "2027-01-06", "2027-01-07"], time="12:00",
+         u="https://iticket.uz/en/events/theaters-tashkent/premiere-s-mukhammedov-peter-pan-childrens-ballet-2027",
+         d="Three more daytime performances of S. Mukhammedov's new children's ballet after J. M. Barrie's Peter Pan. iTicket lists these dates as 6+.",
+         p="77,000–220,000 UZS", img=IT + "MBNxcWiKIumNwZqcILsU1AxJGhBZkdzg.png",
          badges=[("New production", "new"), ("Family", "")], f=["ballet", "family"]),
     dict(t="The Nutcracker — Navoi Theatre", v="navoi",
          dates=["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-29", "2026-12-30"], time="19:00",
          u="https://iticket.uz/en/events/theaters-tashkent/p-tchaikovsky-the-nutcracker-ballet",
-         d="The Navoi Theatre's staging of Tchaikovsky's ballet after E. T. A. Hoffmann's tale of Clara and the Nutcracker, with the Waltz of the Flowers and the Dance of the Snowflakes. Six evening performances. iTicket lists it as 12+.",
+         d="The Navoi Theatre's staging of Tchaikovsky's ballet after E. T. A. Hoffmann's tale of Clara and the Nutcracker, with the Waltz of the Flowers and the Dance of the Snowflakes. Six evening performances. 7+.",
          p="110,000–330,000 UZS", img=IT + "2605hXh4ScXlCeb3ugSZamqB6i5WIfbA.png", f=["ballet"]),
+    dict(t="The Nutcracker — Navoi Theatre (January)", v="navoi",
+         dates=["2027-01-07", "2027-01-09", "2027-01-10"], time="19:00",
+         u="https://iticket.uz/en/events/theaters-tashkent/pcaikovskii-shhelkuncik-balet-10173",
+         d="Three more evening performances of the Navoi Theatre's staging of Tchaikovsky's ballet, sold separately from the December dates. 7+.",
+         p="110,000–330,000 UZS", img=IT + "gguyfGM1ACJW4aaRBcUGR2IUhr4bMagK.png", f=["ballet"]),
+    dict(t="The Nutcracker — New Classic Ballet", v="rusdrama", dates=["2026-12-30"], time="19:00",
+         u="https://iticket.uz/en/events/theaters-tashkent/the-nutcracker-new-classic-ballet",
+         d="Tchaikovsky's two-act ballet after E. T. A. Hoffmann's tale The Nutcracker and the Mouse King, performed by the touring company New Classic Ballet under Mikhail Mikhailov. 6+.",
+         p="150,000–400,000 UZS", img=IT + "VNVHPgihKGev5BkN8xyaPVFqbjZOHS24.png", f=["ballet"]),
+    dict(t="Cinderella (Prokofiev)", v="navoi", dates=["2027-01-03", "2027-01-05", "2027-01-06", "2027-01-08"], time="19:00",
+         u="https://iticket.uz/en/events/theaters-tashkent/s-prokofiev-cinderella-ballet",
+         d="The Navoi Theatre's staging of Prokofiev's ballet after Charles Perrault's fairy tale. Four evening performances. 3+.",
+         p="110,000–330,000 UZS", img=IT + "dNKbj8I1zB0f69XXD4MJsyO1K37jQTCp.png",
+         badges=[("Family", "")], f=["ballet", "family"]),
+    dict(t="Alice in Wonderland — fairy-tale ballet", v="navoi", dates=["2027-01-09", "2027-01-10"], time="12:00",
+         u="https://iticket.uz/en/events/theaters-tashkent/s-muhamedov-alisa-v-strane-chudes-skazka-balet",
+         d="Ballet by S. Mukhamedov after Lewis Carroll's story, mixing classical and contemporary choreography, with Alice, the White Rabbit, the Cheshire Cat, the Mad Hatter and the Queen of Hearts. Two daytime performances. 3+.",
+         p="77,000–220,000 UZS", img=IT + "jrvO2N2iSULzKlqbfx2oCjKW1YeufvWE.png",
+         badges=[("Family", "")], f=["ballet", "family"]),
     dict(t="Swan Lake — Russian Ballet (Moscow)", v="palace", dates=["2026-12-26"], time="19:30",
          u="https://iticket.uz/en/events/concerts/oqqush-koli",
          d="Tchaikovsky's ballet performed by the Moscow State Academic Theatre Russian Ballet, artistic director Vyacheslav Gordeev. 6+.",
@@ -623,19 +604,6 @@ DANCE = [
 
 # ---------------------------------------------------------------- SPORT
 SPORT = [
-    dict(t="Pakhtakor vs Tractor — AFC Champions League Elite", v="pakhtakor", dates=["2026-12-07"], time="18:45",
-         u="https://iticket.uz/en/events/sport/pakhtakor-vs-tractor",
-         d="Round 6 of the AFC Champions League Elite: Pakhtakor host the Iranian club Tractor, from Tabriz. 7+.",
-         meta="E-tickets appear only in the iTicket app; paper tickets are sold at the iTicket desks at Humo Arena and at iTicket's head office.",
-         p="100,000–500,000 UZS", img=IT + "UN6aArFVSRnsIMCzObXfrxxKcnJdcH5Z.png", ph="Football", f=["football"]),
-    dict(t="MANGU 7 — MMA", v="alpomish", dates=["2026-12-12"], time="18:00",
-         u="https://www.afisha.uz/ru/sport/2026/12/01/mangu7", btn="Details (RU)",
-         d="Seventh tournament of the Mangu Professional League: mixed martial arts bouts in the octagon between the league's fighters. 12+.",
-         p="120,000–1,500,000 UZS", img=AF + "2026/12/c6f260b0b53f6ae88150fd05699fac3b_m.webp", ph="MMA", f=["combat"]),
-    dict(t="A New Era of Champions — professional boxing", v="humo", dates=["2026-12-10"], time="18:00",
-         u="https://www.afisha.uz/ru/sport/2026/11/24/boks1012", btn="Details (RU)",
-         d="International professional boxing night. Main event: Israil Madrimov of Uzbekistan, former WBA super-welterweight world champion, against Seymur Isaev of Azerbaijan, with further bouts between Uzbek and foreign boxers. The event was moved here from 30 October.",
-         p="From 100,000 UZS", img=None, ph="Boxing", f=["combat"]),
     dict(t="OCTAGON 94: Final Chapter — MMA", v="humo", dates=["2026-12-19"], time="17:00",
          u="https://www.afisha.uz/ru/sport/2026/11/24/octagon-94", btn="Details (RU)",
          d="Last tournament of the season for the OCTAGON mixed martial arts league. The main event is a league title fight (fighters to be announced). Also on the card: Makhir Mamedov vs Shokhasan Mirzamatov (third fight), Dastan Malik vs Khikmatillo Abdullaev, and a rematch between Jonibek Jabborov and Anvar Goyubov. 12+.",
@@ -712,7 +680,7 @@ def build_calendar():
     days = {}
     for cat, catname, _label, _tabs, items in PAGES:
         for it in filter(None, (in_window(i) for i in items)):
-            if "until" in it or "opens" in it or it.get("cal") is False:
+            if "until" in it or "opens" in it or it.get("ongoing") or it.get("cal") is False:
                 continue   # exhibitions, Cinematica film runs and items marked cal=False (e.g. the circus run) stay on their own pages only
             elif "range" in it:
                 a, b = d(it["range"][0]), d(it["range"][1])

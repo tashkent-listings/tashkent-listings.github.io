@@ -132,6 +132,7 @@ All listing data lives in `tools/build.py` (the ART, MUSIC, THEATRE, DANCE and S
 
 - Write descriptions in plain English, in your own words, and don't copy source text.
 - Badges: "In English", "English surtitles", "No dialogue", "Visual show", "Free", "Few seats left" (under about 60 tickets left), "Closes …", "New production".
+- An exhibition that is open with no announced closing date (e.g. the Bukhari exhibition at Tashkent City Mall, added 14 Dec 2026): give `ongoing=True` and `from` instead of `until`. The card shows "Open now · closing date not announced", sorts after the dated exhibitions and stays off the calendar. Switch it to `until` once a closing date is published.
 - Set `RUN_DATE` to the run date.
 - If a category has nothing on sale in the window, leave its list empty: the page then shows a one-line note ("No events with tickets on sale for these dates yet.") instead of an empty grid.
 - The calendar page is generated from the same five lists; it needs no data of its own. It shows dated events only: single dates and runs of under a week appear on each day. Exhibitions, longer runs (such as the circus) and Cinematica film runs are left off the calendar on purpose and stay on their own pages. If a long run ever has to be listed by separate `dates`, add `cal=False` to keep it off the calendar.
